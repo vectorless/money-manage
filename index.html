@@ -1,0 +1,1274 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+<title>Money Manage</title>
+<style>
+  html, body {
+    margin: 0;
+    padding: 0;
+    min-height: 100%;
+    background: #0a0a14;
+    color: #eee;
+    font-family: 'Courier New', monospace;
+    -webkit-tap-highlight-color: transparent;
+    user-select: none;
+    touch-action: manipulation;
+  }
+  body {
+    padding: 0 12px 40px;
+    box-sizing: border-box;
+  }
+  #wrap {
+    max-width: 480px;
+    margin: 0 auto;
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+    padding-top: 14px;
+  }
+  #sidebar {
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+  }
+  @media (min-width: 820px) {
+    #wrap {
+      max-width: 920px;
+      display: grid;
+      grid-template-columns: 1fr 320px;
+      gap: 14px 20px;
+      align-items: start;
+    }
+    #sidebar {
+      grid-column: 2;
+      grid-row: 1 / span 100;
+      position: sticky;
+      top: 14px;
+      max-height: calc(100vh - 28px);
+      overflow-y: auto;
+    }
+    #sidebar #task-list { max-height: none; }
+  }
+  #header {
+    text-align: center;
+    font-size: 14px;
+    letter-spacing: 4px;
+    color: #b8b8ff;
+    text-transform: uppercase;
+    padding: 8px 0;
+    border-bottom: 2px solid #222;
+  }
+
+  /* Balance panel */
+  #balance-panel {
+    background: #11111c;
+    border: 2px solid #222;
+    border-radius: 6px;
+    padding: 22px 14px 16px;
+    text-align: center;
+  }
+  #balance {
+    font-size: 56px;
+    font-weight: bold;
+    letter-spacing: 2px;
+    color: #ffd76b;
+    text-shadow: 0 0 20px rgba(255, 215, 107, 0.35);
+    word-break: break-all;
+    line-height: 1.1;
+  }
+  #balance.negative {
+    color: #ff6b6b;
+    text-shadow: 0 0 20px rgba(255, 107, 107, 0.35);
+  }
+  #set-toggle {
+    display: inline-block;
+    margin-top: 12px;
+    background: transparent;
+    color: #7df9ff;
+    border: none;
+    font-family: inherit;
+    font-size: 12px;
+    letter-spacing: 2px;
+    text-transform: uppercase;
+    cursor: pointer;
+    padding: 4px 8px;
+    text-decoration: underline;
+  }
+  #set-row {
+    display: none;
+    margin-top: 10px;
+    gap: 8px;
+    justify-content: center;
+  }
+  #set-row.open { display: flex; }
+  #set-input {
+    flex: 1;
+    max-width: 180px;
+    background: #0a0a14;
+    color: #ffd76b;
+    border: 2px solid #333;
+    border-radius: 4px;
+    font-family: inherit;
+    font-size: 18px;
+    padding: 8px 10px;
+    text-align: center;
+    -moz-appearance: textfield;
+  }
+  #set-input::-webkit-outer-spin-button,
+  #set-input::-webkit-inner-spin-button { -webkit-appearance: none; margin: 0; }
+  #set-input.error { border-color: #ff6b6b; }
+  #set-btn {
+    background: #1a1a2a;
+    color: #ffd76b;
+    border: 2px solid #444;
+    border-radius: 4px;
+    font-family: inherit;
+    font-size: 14px;
+    letter-spacing: 2px;
+    padding: 6px 14px;
+    cursor: pointer;
+  }
+
+  /* Quick buttons grid */
+  #quick {
+    display: grid;
+    grid-template-columns: repeat(5, 1fr);
+    gap: 6px;
+  }
+  .qbtn {
+    background: #1a1a2a;
+    color: #eee;
+    border: 2px solid #333;
+    border-radius: 4px;
+    font-family: inherit;
+    font-size: 16px;
+    font-weight: bold;
+    padding: 14px 0;
+    cursor: pointer;
+    transition: transform 0.08s, background 0.15s, border-color 0.15s;
+  }
+  .qbtn.plus { color: #6bff7d; border-color: #2a4a32; }
+  .qbtn.minus { color: #ff6b6b; border-color: #4a2a2a; }
+  .qbtn:active { transform: scale(0.94); }
+  .qbtn.flash-green { background: #1f3a26; border-color: #6bff7d; }
+  .qbtn.flash-red   { background: #3a1f1f; border-color: #ff6b6b; }
+
+  /* Custom calculator */
+  #calc {
+    background: #11111c;
+    border: 2px solid #222;
+    border-radius: 6px;
+    padding: 12px;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+  #calc-label {
+    font-size: 11px;
+    letter-spacing: 3px;
+    color: #b8b8ff;
+    text-transform: uppercase;
+  }
+  #calc-input, #calc-note {
+    width: 100%;
+    box-sizing: border-box;
+    background: #0a0a14;
+    color: #7df9ff;
+    border: 2px solid #333;
+    border-radius: 4px;
+    font-family: inherit;
+    padding: 10px 12px;
+    text-align: center;
+  }
+  #calc-input { font-size: 22px; -moz-appearance: textfield; }
+  #calc-note  { font-size: 14px; color: #eee; }
+  #calc-input::-webkit-outer-spin-button,
+  #calc-input::-webkit-inner-spin-button { -webkit-appearance: none; margin: 0; }
+  #calc-input.error, #calc-note.error { border-color: #ff6b6b; }
+  #calc-buttons {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 8px;
+  }
+  .cbtn {
+    background: #1a1a2a;
+    border: 2px solid #333;
+    border-radius: 4px;
+    font-family: inherit;
+    font-size: 16px;
+    font-weight: bold;
+    letter-spacing: 2px;
+    padding: 14px 0;
+    cursor: pointer;
+    transition: transform 0.08s;
+  }
+  .cbtn:active { transform: scale(0.96); }
+  .cbtn.add { color: #6bff7d; border-color: #2a4a32; }
+  .cbtn.sub { color: #ff6b6b; border-color: #4a2a2a; }
+
+  /* Spending graph */
+  #graph-panel {
+    background: #11111c;
+    border: 2px solid #222;
+    border-radius: 6px;
+    padding: 12px;
+  }
+  #graph-head {
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+    font-size: 11px;
+    letter-spacing: 3px;
+    color: #b8b8ff;
+    text-transform: uppercase;
+    margin-bottom: 10px;
+  }
+  #graph-total {
+    color: #ff6b6b;
+    font-size: 13px;
+    letter-spacing: 1px;
+  }
+  #graph-total.zero { color: #555; }
+  #graph-bars {
+    display: grid;
+    grid-template-columns: repeat(24, 1fr);
+    gap: 2px;
+    align-items: end;
+    height: 90px;
+    padding-bottom: 2px;
+    border-bottom: 1px solid #222;
+  }
+  .bar {
+    height: 100%;
+    display: flex;
+    align-items: flex-end;
+    position: relative;
+  }
+  .bar .fill {
+    width: 100%;
+    background: #2a1414;
+    border-radius: 2px 2px 0 0;
+    min-height: 2px;
+    transition: height 0.2s;
+  }
+  .bar.has-spend .fill {
+    background: linear-gradient(to top, #ff6b6b, #ffa07d);
+    box-shadow: 0 0 6px rgba(255, 107, 107, 0.4);
+  }
+  #graph-axis {
+    display: grid;
+    grid-template-columns: repeat(24, 1fr);
+    gap: 2px;
+    margin-top: 4px;
+    font-size: 9px;
+    color: #555;
+    letter-spacing: 0;
+  }
+  #graph-axis span {
+    text-align: center;
+    visibility: hidden;
+  }
+  #graph-axis span.tick { visibility: visible; }
+
+  /* Calendar */
+  #cal-panel {
+    background: #11111c;
+    border: 2px solid #222;
+    border-radius: 6px;
+    padding: 12px;
+  }
+  #cal-head {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    font-size: 13px;
+    letter-spacing: 2px;
+    color: #b8b8ff;
+    text-transform: uppercase;
+    margin-bottom: 10px;
+  }
+  #cal-title { font-weight: bold; color: #ffd76b; }
+  .cal-nav {
+    background: #1a1a2a;
+    color: #7df9ff;
+    border: 2px solid #333;
+    border-radius: 4px;
+    font-family: inherit;
+    font-size: 14px;
+    padding: 4px 12px;
+    cursor: pointer;
+    min-width: 36px;
+  }
+  #cal-today-line {
+    font-size: 12px;
+    color: #b8b8ff;
+    padding: 6px 4px;
+    margin-bottom: 8px;
+    border-bottom: 1px dashed #1c1c2a;
+  }
+  #cal-today-line.empty { color: #555; font-style: italic; }
+  #cal-today-line .label { color: #7df9ff; letter-spacing: 1px; text-transform: uppercase; margin-right: 6px; font-size: 11px; }
+  #cal-weekdays, #cal-grid {
+    display: grid;
+    grid-template-columns: repeat(7, 1fr);
+    gap: 3px;
+  }
+  #cal-weekdays {
+    font-size: 10px;
+    color: #555;
+    text-align: center;
+    letter-spacing: 1px;
+    text-transform: uppercase;
+    margin-bottom: 4px;
+  }
+  .cal-cell {
+    aspect-ratio: 1;
+    background: #0a0a14;
+    border: 2px solid #1c1c2a;
+    border-radius: 4px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    font-size: 13px;
+    color: #888;
+    cursor: pointer;
+    position: relative;
+    font-family: inherit;
+    padding: 0;
+    transition: border-color 0.15s, background 0.15s;
+  }
+  .cal-cell.empty { background: transparent; border-color: transparent; cursor: default; }
+  .cal-cell:not(.empty):hover { border-color: #444; color: #eee; }
+  .cal-cell.today { color: #7df9ff; border-color: #2a5560; }
+  .cal-cell.has { color: #eee; }
+  .cal-cell.has::after {
+    content: "";
+    position: absolute;
+    bottom: 4px;
+    width: 5px;
+    height: 5px;
+    background: #ffd76b;
+    border-radius: 50%;
+  }
+  .cal-cell.selected {
+    background: #1f1f3a;
+    border-color: #b8b8ff;
+    color: #fff;
+  }
+  #cal-detail {
+    margin-top: 12px;
+    padding-top: 10px;
+    border-top: 1px solid #222;
+    display: none;
+  }
+  #cal-detail.open { display: block; }
+  #cal-detail-title {
+    font-size: 12px;
+    letter-spacing: 2px;
+    color: #ffd76b;
+    text-transform: uppercase;
+    margin-bottom: 8px;
+  }
+  #cal-reminder-list {
+    list-style: none;
+    padding: 0;
+    margin: 0 0 8px;
+  }
+  #cal-reminder-list .empty {
+    color: #555;
+    font-style: italic;
+    font-size: 12px;
+    padding: 4px 0;
+  }
+  .rem-item {
+    display: grid;
+    grid-template-columns: 1fr 24px;
+    gap: 8px;
+    align-items: center;
+    padding: 6px 4px;
+    border-bottom: 1px dashed #1c1c2a;
+    font-size: 13px;
+  }
+  .rem-item:last-child { border-bottom: none; }
+  .rem-text { color: #eee; word-break: break-word; }
+  .rem-del {
+    background: transparent;
+    color: #555;
+    border: none;
+    font-family: inherit;
+    font-size: 16px;
+    cursor: pointer;
+    padding: 0;
+    line-height: 1;
+  }
+  .rem-del:hover { color: #ff6b6b; }
+  #cal-add-row {
+    display: grid;
+    grid-template-columns: 1fr auto;
+    gap: 6px;
+  }
+  #cal-rem-input {
+    background: #0a0a14;
+    color: #eee;
+    border: 2px solid #333;
+    border-radius: 4px;
+    font-family: inherit;
+    font-size: 13px;
+    padding: 8px 10px;
+    box-sizing: border-box;
+  }
+  #cal-rem-input.error { border-color: #ff6b6b; }
+  #cal-add-btn {
+    background: #1a1a2a;
+    color: #6bff7d;
+    border: 2px solid #2a4a32;
+    border-radius: 4px;
+    font-family: inherit;
+    font-size: 13px;
+    font-weight: bold;
+    letter-spacing: 1px;
+    padding: 0 14px;
+    cursor: pointer;
+  }
+
+  /* Tasks */
+  #tasks-panel {
+    background: #11111c;
+    border: 2px solid #222;
+    border-radius: 6px;
+    padding: 12px;
+  }
+  #tasks-head {
+    font-size: 11px;
+    letter-spacing: 3px;
+    color: #b8b8ff;
+    text-transform: uppercase;
+    margin-bottom: 10px;
+  }
+  #task-form {
+    display: grid;
+    grid-template-columns: 1fr 90px auto;
+    gap: 6px;
+    margin-bottom: 10px;
+  }
+  #task-name, #task-cost {
+    background: #0a0a14;
+    color: #eee;
+    border: 2px solid #333;
+    border-radius: 4px;
+    font-family: inherit;
+    font-size: 14px;
+    padding: 8px 10px;
+    box-sizing: border-box;
+    width: 100%;
+    -moz-appearance: textfield;
+  }
+  #task-cost { color: #ff6b6b; text-align: center; }
+  #task-cost::-webkit-outer-spin-button,
+  #task-cost::-webkit-inner-spin-button { -webkit-appearance: none; margin: 0; }
+  #task-name.error, #task-cost.error { border-color: #ff6b6b; }
+  #task-add {
+    background: #1a1a2a;
+    color: #6bff7d;
+    border: 2px solid #2a4a32;
+    border-radius: 4px;
+    font-family: inherit;
+    font-size: 14px;
+    font-weight: bold;
+    letter-spacing: 1px;
+    padding: 0 14px;
+    cursor: pointer;
+  }
+  #task-list {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    max-height: 260px;
+    overflow-y: auto;
+  }
+  #task-list .empty {
+    color: #555;
+    font-style: italic;
+    text-align: center;
+    padding: 12px 0;
+    font-size: 13px;
+  }
+  .task-item {
+    display: grid;
+    grid-template-columns: 26px 1fr auto 26px;
+    gap: 8px;
+    align-items: center;
+    padding: 8px 4px;
+    border-bottom: 1px dashed #1c1c2a;
+    font-size: 14px;
+  }
+  .task-item:last-child { border-bottom: none; }
+  .task-check {
+    width: 22px;
+    height: 22px;
+    border: 2px solid #444;
+    border-radius: 4px;
+    background: #0a0a14;
+    cursor: pointer;
+    padding: 0;
+    color: #6bff7d;
+    font-size: 16px;
+    font-weight: bold;
+    line-height: 1;
+  }
+  .task-check:hover { border-color: #6bff7d; }
+  .task-name { color: #eee; word-break: break-word; }
+  .task-cost { color: #ff6b6b; font-weight: bold; }
+  .task-del {
+    background: transparent;
+    color: #555;
+    border: none;
+    font-family: inherit;
+    font-size: 16px;
+    cursor: pointer;
+    padding: 0;
+    line-height: 1;
+  }
+  .task-del:hover { color: #ff6b6b; }
+
+  /* History */
+  #history-panel {
+    background: #11111c;
+    border: 2px solid #222;
+    border-radius: 6px;
+    padding: 10px 12px 12px;
+  }
+  #history-head {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    font-size: 11px;
+    letter-spacing: 3px;
+    color: #b8b8ff;
+    text-transform: uppercase;
+    padding-bottom: 6px;
+    border-bottom: 1px solid #222;
+  }
+  #history-head .actions { display: flex; gap: 6px; }
+  .link-btn {
+    background: transparent;
+    color: #7df9ff;
+    border: none;
+    font-family: inherit;
+    font-size: 11px;
+    letter-spacing: 2px;
+    text-transform: uppercase;
+    cursor: pointer;
+    padding: 4px 6px;
+    text-decoration: underline;
+  }
+  .link-btn:disabled { color: #444; cursor: default; text-decoration: none; }
+  #history-list {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    max-height: 220px;
+    overflow-y: auto;
+  }
+  #history-list .empty {
+    color: #555;
+    font-style: italic;
+    text-align: center;
+    padding: 18px 0;
+    font-size: 13px;
+  }
+  .hist-item {
+    display: grid;
+    grid-template-columns: 52px 1fr auto;
+    grid-template-areas: "ts delta after" "ts note note";
+    column-gap: 10px;
+    row-gap: 2px;
+    align-items: center;
+    padding: 8px 4px;
+    border-bottom: 1px dashed #1c1c2a;
+    font-size: 14px;
+  }
+  .hist-item:last-child { border-bottom: none; }
+  .hist-item .ts { grid-area: ts; color: #555; font-size: 11px; letter-spacing: 1px; }
+  .hist-item .delta { grid-area: delta; font-weight: bold; }
+  .hist-item .delta.gain { color: #6bff7d; }
+  .hist-item .delta.loss { color: #ff6b6b; }
+  .hist-item .delta.set  { color: #ffd76b; }
+  .hist-item .after { grid-area: after; color: #888; font-size: 12px; }
+  .hist-item .note { grid-area: note; color: #b8b8ff; font-size: 12px; font-style: italic; word-break: break-word; }
+
+  /* Reset */
+  #reset-btn {
+    width: 100%;
+    background: #1a0e1a;
+    color: #ffd76b;
+    border: 2px solid #553355;
+    border-radius: 4px;
+    font-family: inherit;
+    font-size: 13px;
+    letter-spacing: 3px;
+    padding: 14px 0;
+    cursor: pointer;
+    text-transform: uppercase;
+  }
+  #reset-btn.armed {
+    background: #3a1f1f;
+    color: #ff6b6b;
+    border-color: #ff6b6b;
+  }
+</style>
+</head>
+<body>
+<div id="wrap">
+
+  <div id="header">Money £</div>
+
+  <div id="balance-panel">
+    <div id="balance">£0</div>
+    <button id="set-toggle" type="button">Set Balance</button>
+    <div id="set-row">
+      <input id="set-input" type="number" inputmode="decimal" placeholder="amount">
+      <button id="set-btn" type="button">Set</button>
+    </div>
+  </div>
+
+  <div id="quick">
+    <button class="qbtn plus"  data-delta="1">+1</button>
+    <button class="qbtn plus"  data-delta="5">+5</button>
+    <button class="qbtn plus"  data-delta="10">+10</button>
+    <button class="qbtn plus"  data-delta="60">+60</button>
+    <button class="qbtn plus"  data-delta="100">+100</button>
+    <button class="qbtn minus" data-delta="-1">-1</button>
+    <button class="qbtn minus" data-delta="-5">-5</button>
+    <button class="qbtn minus" data-delta="-10">-10</button>
+    <button class="qbtn minus" data-delta="-60">-60</button>
+    <button class="qbtn minus" data-delta="-100">-100</button>
+  </div>
+
+  <div id="calc">
+    <div id="calc-label">Calculator</div>
+    <input id="calc-note" type="text" placeholder="what for? (optional)" maxlength="60">
+    <input id="calc-input" type="number" inputmode="decimal" placeholder="type amount">
+    <div id="calc-buttons">
+      <button class="cbtn add" id="calc-add" type="button">+ ADD</button>
+      <button class="cbtn sub" id="calc-sub" type="button">- SUBTRACT</button>
+    </div>
+  </div>
+
+  <div id="graph-panel">
+    <div id="graph-head">
+      <span>Spent Today</span>
+      <span id="graph-total" class="zero">£0</span>
+    </div>
+    <div id="graph-bars"></div>
+    <div id="graph-axis"></div>
+  </div>
+
+  <div id="sidebar">
+  <div id="cal-panel">
+    <div id="cal-head">
+      <button class="cal-nav" id="cal-prev" type="button">&lt;</button>
+      <span id="cal-title">—</span>
+      <button class="cal-nav" id="cal-next" type="button">&gt;</button>
+    </div>
+    <div id="cal-today-line" class="empty"><span class="label">Today:</span><span id="cal-today-text">no reminders</span></div>
+    <div id="cal-weekdays">
+      <span>Su</span><span>Mo</span><span>Tu</span><span>We</span><span>Th</span><span>Fr</span><span>Sa</span>
+    </div>
+    <div id="cal-grid"></div>
+    <div id="cal-detail">
+      <div id="cal-detail-title">—</div>
+      <ul id="cal-reminder-list"></ul>
+      <div id="cal-add-row">
+        <input id="cal-rem-input" type="text" placeholder="add a reminder" maxlength="80">
+        <button id="cal-add-btn" type="button">ADD</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="tasks-panel">
+    <div id="tasks-head">Tasks</div>
+    <div id="task-form">
+      <input id="task-name" type="text" placeholder="task name" maxlength="60">
+      <input id="task-cost" type="number" inputmode="decimal" placeholder="cost">
+      <button id="task-add" type="button">ADD</button>
+    </div>
+    <ul id="task-list"></ul>
+  </div>
+  </div>
+
+  <div id="history-panel">
+    <div id="history-head">
+      <span>History</span>
+      <span class="actions">
+        <button class="link-btn" id="undo-btn" type="button">Undo</button>
+        <button class="link-btn" id="clear-btn" type="button">Clear</button>
+      </span>
+    </div>
+    <ul id="history-list"></ul>
+  </div>
+
+  <button id="reset-btn" type="button">Reset Everything</button>
+
+</div>
+
+<script>
+"use strict";
+
+const STORAGE_BALANCE = "mm_balance";
+const STORAGE_HISTORY = "mm_history";
+const STORAGE_TASKS = "mm_tasks";
+const STORAGE_REMINDERS = "mm_reminders";
+const MAX_HISTORY = 50;
+const MAX_TASKS = 100;
+const MAX_REMINDERS_PER_DAY = 20;
+const CONFIRM_WINDOW_MS = 3000;
+const FLASH_MS = 140;
+
+let balance = 0;
+let history = [];
+let tasks = [];
+let reminders = {}; // { "YYYY-MM-DD": [string, string, ...] }
+let viewYear, viewMonth; // currently displayed month
+let selectedDate = null; // "YYYY-MM-DD" or null
+
+const fmt = new Intl.NumberFormat("en-US", { maximumFractionDigits: 2 });
+
+function format(n) {
+  if (!Number.isFinite(n)) return "£0";
+  const sign = n < 0 ? "-" : "";
+  return sign + "£" + fmt.format(Math.abs(n));
+}
+
+function loadState() {
+  try {
+    const b = localStorage.getItem(STORAGE_BALANCE);
+    const parsed = b === null ? 0 : parseFloat(b);
+    balance = Number.isFinite(parsed) ? parsed : 0;
+  } catch (e) {
+    balance = 0;
+  }
+  try {
+    const h = localStorage.getItem(STORAGE_HISTORY);
+    const arr = h ? JSON.parse(h) : [];
+    history = Array.isArray(arr)
+      ? arr.filter(e => e && Number.isFinite(e.delta) && Number.isFinite(e.after))
+      : [];
+  } catch (e) {
+    history = [];
+  }
+  try {
+    const t = localStorage.getItem(STORAGE_TASKS);
+    const arr = t ? JSON.parse(t) : [];
+    tasks = Array.isArray(arr)
+      ? arr.filter(x => x && typeof x.name === "string" && Number.isFinite(x.cost))
+      : [];
+  } catch (e) {
+    tasks = [];
+  }
+  try {
+    const r = localStorage.getItem(STORAGE_REMINDERS);
+    const obj = r ? JSON.parse(r) : {};
+    reminders = {};
+    if (obj && typeof obj === "object") {
+      for (const k of Object.keys(obj)) {
+        if (/^\d{4}-\d{2}-\d{2}$/.test(k) && Array.isArray(obj[k])) {
+          const list = obj[k].filter(s => typeof s === "string" && s.trim());
+          if (list.length) reminders[k] = list.slice(0, MAX_REMINDERS_PER_DAY);
+        }
+      }
+    }
+  } catch (e) {
+    reminders = {};
+  }
+}
+
+function saveState() {
+  try {
+    localStorage.setItem(STORAGE_BALANCE, String(balance));
+    localStorage.setItem(STORAGE_HISTORY, JSON.stringify(history));
+    localStorage.setItem(STORAGE_TASKS, JSON.stringify(tasks));
+    localStorage.setItem(STORAGE_REMINDERS, JSON.stringify(reminders));
+  } catch (e) { /* ignore — in-memory still works */ }
+}
+
+function applyDelta(delta, kind, note) {
+  if (!Number.isFinite(delta) || delta === 0) return false;
+  const before = balance;
+  balance = Math.round((balance + delta) * 100) / 100;
+  const entry = {
+    delta: delta,
+    before: before,
+    after: balance,
+    ts: Date.now(),
+    kind: kind || "quick",
+  };
+  const trimmedNote = (typeof note === "string") ? note.trim().slice(0, 60) : "";
+  if (trimmedNote) entry.note = trimmedNote;
+  history.unshift(entry);
+  if (history.length > MAX_HISTORY) history.length = MAX_HISTORY;
+  saveState();
+  renderAll();
+  return true;
+}
+
+function setBalanceTo(n) {
+  if (!Number.isFinite(n)) return false;
+  const target = Math.round(n * 100) / 100;
+  if (target === balance) return false;
+  return applyDelta(target - balance, "set");
+}
+
+function undo() {
+  if (history.length === 0) return;
+  const entry = history.shift();
+  balance = entry.before;
+  saveState();
+  renderAll();
+}
+
+function clearHistory() {
+  history = [];
+  saveState();
+  renderAll();
+}
+
+function resetAll() {
+  balance = 0;
+  history = [];
+  tasks = [];
+  reminders = {};
+  selectedDate = null;
+  try {
+    localStorage.removeItem(STORAGE_BALANCE);
+    localStorage.removeItem(STORAGE_HISTORY);
+    localStorage.removeItem(STORAGE_TASKS);
+    localStorage.removeItem(STORAGE_REMINDERS);
+  } catch (e) { /* ignore */ }
+  renderAll();
+}
+
+function dateKey(y, m, d) {
+  const mm = String(m + 1).padStart(2, "0");
+  const dd = String(d).padStart(2, "0");
+  return y + "-" + mm + "-" + dd;
+}
+function todayKey() {
+  const d = new Date();
+  return dateKey(d.getFullYear(), d.getMonth(), d.getDate());
+}
+function addReminder(key, text) {
+  const t = text.trim();
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(key) || !t) return false;
+  if (!reminders[key]) reminders[key] = [];
+  if (reminders[key].length >= MAX_REMINDERS_PER_DAY) return false;
+  reminders[key].push(t.slice(0, 80));
+  saveState();
+  renderCalendar();
+  return true;
+}
+function removeReminder(key, idx) {
+  if (!reminders[key]) return;
+  reminders[key].splice(idx, 1);
+  if (reminders[key].length === 0) delete reminders[key];
+  saveState();
+  renderCalendar();
+}
+
+function escapeHtml(s) {
+  return String(s).replace(/[&<>"']/g, c => (
+    { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]
+  ));
+}
+
+function addTask(name, cost) {
+  const trimmed = name.trim();
+  if (!trimmed || !Number.isFinite(cost) || cost <= 0) return false;
+  tasks.push({
+    id: Date.now().toString(36) + Math.random().toString(36).slice(2, 6),
+    name: trimmed.slice(0, 60),
+    cost: Math.round(cost * 100) / 100,
+  });
+  if (tasks.length > MAX_TASKS) tasks.shift();
+  saveState();
+  renderTasks();
+  return true;
+}
+
+function completeTask(id) {
+  const idx = tasks.findIndex(t => t.id === id);
+  if (idx === -1) return;
+  const t = tasks[idx];
+  applyDelta(-t.cost, "calc", t.name);
+  tasks.splice(idx, 1);
+  saveState();
+  renderTasks();
+}
+
+function deleteTask(id) {
+  const idx = tasks.findIndex(t => t.id === id);
+  if (idx === -1) return;
+  tasks.splice(idx, 1);
+  saveState();
+  renderTasks();
+}
+
+const $balance = document.getElementById("balance");
+const $historyList = document.getElementById("history-list");
+const $undo = document.getElementById("undo-btn");
+
+function renderBalance() {
+  $balance.textContent = format(balance);
+  $balance.classList.toggle("negative", balance < 0);
+}
+
+function timeShort(ts) {
+  try {
+    return new Date(ts).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
+  } catch (e) {
+    return "";
+  }
+}
+
+function deltaText(entry) {
+  const d = entry.delta;
+  const sign = d > 0 ? "+" : "-";
+  return sign + fmt.format(Math.abs(d));
+}
+
+function renderHistory() {
+  $undo.disabled = history.length === 0;
+  if (history.length === 0) {
+    $historyList.innerHTML = '<li class="empty">No changes yet.</li>';
+    return;
+  }
+  const rows = history.map(e => {
+    const cls = e.kind === "set" ? "set" : (e.delta > 0 ? "gain" : "loss");
+    const dText = e.kind === "set"
+      ? "= " + fmt.format(e.after)
+      : deltaText(e);
+    const noteHtml = e.note ? '<span class="note">' + escapeHtml(e.note) + '</span>' : '';
+    return '<li class="hist-item">'
+      + '<span class="ts">' + timeShort(e.ts) + '</span>'
+      + '<span class="delta ' + cls + '">' + dText + '</span>'
+      + '<span class="after">£' + fmt.format(e.after) + '</span>'
+      + noteHtml
+      + '</li>';
+  });
+  $historyList.innerHTML = rows.join("");
+}
+
+const $graphBars = document.getElementById("graph-bars");
+const $graphTotal = document.getElementById("graph-total");
+const $graphAxis = document.getElementById("graph-axis");
+
+function buildAxis() {
+  const cells = [];
+  for (let h = 0; h < 24; h++) {
+    const tick = (h % 6 === 0);
+    const label = tick ? (h === 0 ? "12a" : h === 12 ? "12p" : h < 12 ? h + "a" : (h - 12) + "p") : "";
+    cells.push('<span class="' + (tick ? "tick" : "") + '">' + label + '</span>');
+  }
+  $graphAxis.innerHTML = cells.join("");
+}
+
+function renderGraph() {
+  const now = new Date();
+  const startOfDay = new Date(now.getFullYear(), now.getMonth(), now.getDate()).getTime();
+  const buckets = new Array(24).fill(0);
+  let total = 0;
+  for (const e of history) {
+    if (e.ts < startOfDay) continue;
+    if (e.delta >= 0) continue;
+    const amount = -e.delta;
+    const hour = new Date(e.ts).getHours();
+    buckets[hour] += amount;
+    total += amount;
+  }
+  const max = Math.max(...buckets, 1);
+  const cells = [];
+  for (let h = 0; h < 24; h++) {
+    const amt = buckets[h];
+    const pct = amt > 0 ? Math.max(6, Math.round((amt / max) * 100)) : 0;
+    const cls = amt > 0 ? "bar has-spend" : "bar";
+    const title = amt > 0 ? "£" + fmt.format(amt) + " at " + h + ":00" : "";
+    cells.push('<div class="' + cls + '" title="' + title + '">'
+      + '<div class="fill" style="height:' + pct + '%"></div>'
+      + '</div>');
+  }
+  $graphBars.innerHTML = cells.join("");
+  $graphTotal.textContent = "£" + fmt.format(total);
+  $graphTotal.classList.toggle("zero", total === 0);
+}
+
+const $taskList = document.getElementById("task-list");
+
+function renderTasks() {
+  if (tasks.length === 0) {
+    $taskList.innerHTML = '<li class="empty">No tasks yet.</li>';
+    return;
+  }
+  const rows = tasks.map(t => (
+    '<li class="task-item" data-id="' + t.id + '">'
+    + '<button class="task-check" data-action="complete" title="Mark done">&#10003;</button>'
+    + '<span class="task-name">' + escapeHtml(t.name) + '</span>'
+    + '<span class="task-cost">-£' + fmt.format(t.cost) + '</span>'
+    + '<button class="task-del" data-action="delete" title="Delete">&times;</button>'
+    + '</li>'
+  ));
+  $taskList.innerHTML = rows.join("");
+}
+
+const MONTH_NAMES = ["January","February","March","April","May","June","July","August","September","October","November","December"];
+const $calTitle = document.getElementById("cal-title");
+const $calGrid = document.getElementById("cal-grid");
+const $calTodayLine = document.getElementById("cal-today-line");
+const $calTodayText = document.getElementById("cal-today-text");
+const $calDetail = document.getElementById("cal-detail");
+const $calDetailTitle = document.getElementById("cal-detail-title");
+const $calRemList = document.getElementById("cal-reminder-list");
+const $calRemInput = document.getElementById("cal-rem-input");
+
+function renderCalendar() {
+  $calTitle.textContent = MONTH_NAMES[viewMonth] + " " + viewYear;
+  const tKey = todayKey();
+  const todayList = reminders[tKey] || [];
+  if (todayList.length) {
+    $calTodayLine.classList.remove("empty");
+    $calTodayText.textContent = todayList.join(" • ");
+  } else {
+    $calTodayLine.classList.add("empty");
+    $calTodayText.textContent = "no reminders";
+  }
+
+  const firstDay = new Date(viewYear, viewMonth, 1).getDay(); // 0=Sun
+  const daysInMonth = new Date(viewYear, viewMonth + 1, 0).getDate();
+  const cells = [];
+  for (let i = 0; i < firstDay; i++) {
+    cells.push('<div class="cal-cell empty"></div>');
+  }
+  for (let d = 1; d <= daysInMonth; d++) {
+    const key = dateKey(viewYear, viewMonth, d);
+    const classes = ["cal-cell"];
+    if (key === tKey) classes.push("today");
+    if (reminders[key] && reminders[key].length) classes.push("has");
+    if (key === selectedDate) classes.push("selected");
+    cells.push('<button class="' + classes.join(" ") + '" data-key="' + key + '" type="button">' + d + '</button>');
+  }
+  $calGrid.innerHTML = cells.join("");
+
+  renderCalDetail();
+}
+
+function renderCalDetail() {
+  if (!selectedDate) {
+    $calDetail.classList.remove("open");
+    return;
+  }
+  $calDetail.classList.add("open");
+  const parts = selectedDate.split("-");
+  const dt = new Date(+parts[0], +parts[1] - 1, +parts[2]);
+  $calDetailTitle.textContent = dt.toLocaleDateString(undefined, { weekday: "short", month: "short", day: "numeric", year: "numeric" });
+  const list = reminders[selectedDate] || [];
+  if (list.length === 0) {
+    $calRemList.innerHTML = '<li class="empty">No reminders for this day.</li>';
+  } else {
+    $calRemList.innerHTML = list.map((text, i) => (
+      '<li class="rem-item">'
+      + '<span class="rem-text">' + escapeHtml(text) + '</span>'
+      + '<button class="rem-del" data-idx="' + i + '" title="Delete">&times;</button>'
+      + '</li>'
+    )).join("");
+  }
+}
+
+function renderAll() {
+  renderBalance();
+  renderGraph();
+  renderCalendar();
+  renderTasks();
+  renderHistory();
+}
+
+// Quick buttons (event delegation)
+const $quick = document.getElementById("quick");
+$quick.addEventListener("pointerdown", (ev) => {
+  const btn = ev.target.closest(".qbtn");
+  if (!btn) return;
+  ev.preventDefault();
+  const delta = parseFloat(btn.dataset.delta);
+  if (!applyDelta(delta, "quick")) return;
+  const flash = delta > 0 ? "flash-green" : "flash-red";
+  btn.classList.add(flash);
+  setTimeout(() => btn.classList.remove(flash), FLASH_MS);
+});
+
+// Calculator
+const $calcInput = document.getElementById("calc-input");
+const $calcNote = document.getElementById("calc-note");
+function flashCalcError() {
+  $calcInput.classList.add("error");
+  setTimeout(() => $calcInput.classList.remove("error"), 400);
+}
+function calcApply(sign) {
+  const raw = $calcInput.value.trim();
+  if (raw === "") { flashCalcError(); return; }
+  const v = parseFloat(raw);
+  if (!Number.isFinite(v) || v === 0) { flashCalcError(); return; }
+  if (applyDelta(sign * Math.abs(v), "calc", $calcNote.value)) {
+    $calcInput.value = "";
+    $calcNote.value = "";
+  }
+}
+document.getElementById("calc-add").addEventListener("click", () => calcApply(1));
+document.getElementById("calc-sub").addEventListener("click", () => calcApply(-1));
+$calcInput.addEventListener("keydown", (ev) => {
+  if (ev.key === "Enter") { ev.preventDefault(); calcApply(1); }
+});
+$calcNote.addEventListener("keydown", (ev) => {
+  if (ev.key === "Enter") { ev.preventDefault(); $calcInput.focus(); }
+});
+
+// Set balance
+const $setToggle = document.getElementById("set-toggle");
+const $setRow = document.getElementById("set-row");
+const $setInput = document.getElementById("set-input");
+const $setBtn = document.getElementById("set-btn");
+$setToggle.addEventListener("click", () => {
+  const open = $setRow.classList.toggle("open");
+  if (open) {
+    $setInput.value = "";
+    $setInput.focus();
+  }
+});
+function setApply() {
+  const raw = $setInput.value.trim();
+  if (raw === "") { $setInput.classList.add("error"); setTimeout(() => $setInput.classList.remove("error"), 400); return; }
+  const v = parseFloat(raw);
+  if (!Number.isFinite(v)) { $setInput.classList.add("error"); setTimeout(() => $setInput.classList.remove("error"), 400); return; }
+  setBalanceTo(v);
+  $setInput.value = "";
+  $setRow.classList.remove("open");
+}
+$setBtn.addEventListener("click", setApply);
+$setInput.addEventListener("keydown", (ev) => {
+  if (ev.key === "Enter") { ev.preventDefault(); setApply(); }
+});
+
+// Calendar
+document.getElementById("cal-prev").addEventListener("click", () => {
+  viewMonth--;
+  if (viewMonth < 0) { viewMonth = 11; viewYear--; }
+  renderCalendar();
+});
+document.getElementById("cal-next").addEventListener("click", () => {
+  viewMonth++;
+  if (viewMonth > 11) { viewMonth = 0; viewYear++; }
+  renderCalendar();
+});
+$calGrid.addEventListener("click", (ev) => {
+  const cell = ev.target.closest(".cal-cell");
+  if (!cell || cell.classList.contains("empty")) return;
+  const key = cell.dataset.key;
+  selectedDate = (selectedDate === key) ? null : key;
+  renderCalendar();
+  if (selectedDate) setTimeout(() => $calRemInput.focus(), 0);
+});
+function submitReminder() {
+  if (!selectedDate) return;
+  const text = $calRemInput.value;
+  if (!text.trim()) {
+    $calRemInput.classList.add("error");
+    setTimeout(() => $calRemInput.classList.remove("error"), 400);
+    return;
+  }
+  if (addReminder(selectedDate, text)) {
+    $calRemInput.value = "";
+    $calRemInput.focus();
+  }
+}
+document.getElementById("cal-add-btn").addEventListener("click", submitReminder);
+$calRemInput.addEventListener("keydown", (ev) => {
+  if (ev.key === "Enter") { ev.preventDefault(); submitReminder(); }
+});
+$calRemList.addEventListener("click", (ev) => {
+  const btn = ev.target.closest(".rem-del");
+  if (!btn || !selectedDate) return;
+  removeReminder(selectedDate, parseInt(btn.dataset.idx, 10));
+});
+
+// Tasks
+const $taskName = document.getElementById("task-name");
+const $taskCost = document.getElementById("task-cost");
+const $taskAddBtn = document.getElementById("task-add");
+function flashErr(el) {
+  el.classList.add("error");
+  setTimeout(() => el.classList.remove("error"), 400);
+}
+function submitTask() {
+  const name = $taskName.value;
+  const cost = parseFloat($taskCost.value);
+  let ok = true;
+  if (!name.trim()) { flashErr($taskName); ok = false; }
+  if (!Number.isFinite(cost) || cost <= 0) { flashErr($taskCost); ok = false; }
+  if (!ok) return;
+  if (addTask(name, cost)) {
+    $taskName.value = "";
+    $taskCost.value = "";
+    $taskName.focus();
+  }
+}
+$taskAddBtn.addEventListener("click", submitTask);
+$taskName.addEventListener("keydown", (ev) => { if (ev.key === "Enter") { ev.preventDefault(); submitTask(); } });
+$taskCost.addEventListener("keydown", (ev) => { if (ev.key === "Enter") { ev.preventDefault(); submitTask(); } });
+
+$taskList.addEventListener("click", (ev) => {
+  const btn = ev.target.closest("[data-action]");
+  if (!btn) return;
+  const li = btn.closest(".task-item");
+  if (!li) return;
+  const id = li.dataset.id;
+  if (btn.dataset.action === "complete") completeTask(id);
+  else if (btn.dataset.action === "delete") deleteTask(id);
+});
+
+// Undo / Clear
+$undo.addEventListener("click", undo);
+document.getElementById("clear-btn").addEventListener("click", clearHistory);
+
+// Reset with two-step confirm
+const $reset = document.getElementById("reset-btn");
+let resetArmedTimer = null;
+function disarmReset() {
+  $reset.classList.remove("armed");
+  $reset.textContent = "Reset Everything";
+  resetArmedTimer = null;
+}
+$reset.addEventListener("click", () => {
+  if (resetArmedTimer) {
+    clearTimeout(resetArmedTimer);
+    resetArmedTimer = null;
+    resetAll();
+    $reset.classList.remove("armed");
+    $reset.textContent = "Reset Everything";
+    return;
+  }
+  $reset.classList.add("armed");
+  $reset.textContent = "Tap Again To Confirm";
+  resetArmedTimer = setTimeout(disarmReset, CONFIRM_WINDOW_MS);
+});
+
+buildAxis();
+loadState();
+{
+  const now = new Date();
+  viewYear = now.getFullYear();
+  viewMonth = now.getMonth();
+}
+renderAll();
+</script>
+</body>
+</html>
